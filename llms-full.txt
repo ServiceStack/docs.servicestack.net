@@ -56002,6 +56002,28 @@ dotnet run --AppTasks=task1:arg1,arg2;task2:arg1,arg2
 
 Which will run the tasks in the specified order, before immediately exiting. If any of the tasks fail the command will return the 1-based index of the task that failed, otherwise it will return a **0** success result.
 
+### Faster runs with `--no-build`
+
+By default `dotnet run` restores and builds your project before running it. Even when nothing has changed, MSBuild
+still has to evaluate the project and check every input to confirm it's up-to-date, which can add several seconds
+to each run. That overhead often takes longer than the App Task itself.
+
+If your project hasn't changed since it was last built, add `--no-build` to skip the restore and build steps and
+launch the existing binaries straight away:
+
+:::sh
+dotnet run --no-build --AppTasks=task1:arg1,arg2
+:::
+
+This is most useful when running tasks repeatedly against an unchanged build, e.g. reverting and re-running
+migrations while you check the generated schema, or running several tasks back-to-back from a script.
+
+:::warning
+`--no-build` runs whatever was last compiled, so any code changes made since then are **not** included. For example,
+a new Migration class won't be detected until you rebuild. Leave `--no-build` off (or run `dotnet build` first) after
+changing your project.
+:::
+
 ## DB Migration App Task
 
 For a more complete example we'll look at how [code-first DB Migrations](/ormlite/db-migrations) uses App Tasks to run DB Migrations from the command-line.
@@ -56087,6 +56109,17 @@ $ npm run migrate
 $ npm run revert:last
 $ npm run revert:all
 $ npm run rerun:last
+```
+
+The `rerun:last` script runs `dotnet run` twice, so the project gets built twice. Since the first command already
+builds the project, the second can skip that step with [--no-build](#faster-runs-with---no-build):
+
+```json
+{
+  "scripts": {
+    "rerun:last": "npm run revert:last && dotnet run --no-build --AppTasks=migrate"
+  }
+}
 ```
 
 Which Rider provides a nice UX for running directly from the IDE where it will print all executed SQL output in a dedicated Console:
