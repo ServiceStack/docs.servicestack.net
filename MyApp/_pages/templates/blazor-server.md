@@ -158,6 +158,35 @@ public class MyComponent : ComponentBase
 }
 ```
 
+### Claims-based Authentication
+
+Blazor Server Apps that sign in with ASP.NET Core claims-based Auth, like ASP.NET Core Identity, OpenID Connect or Microsoft Entra ID, should register the `IClientFactory` that takes the user from the circuit's `AuthenticationStateProvider`:
+
+```csharp
+builder.Services.AddBlazorServerClaimsApiClient(baseUrl);
+```
+
+Apps using [ASP.NET Core Identity Auth](/auth/identity-auth) can keep using `AddBlazorServerIdentityApiClient(baseUrl)`, which registers the same factory.
+
+Each In Process Gateway request gets a ServiceStack Session converted from the circuit's user by the registered `NetCoreIdentityAuthProvider` or IdentityAuth Auth Provider, the same conversion used for their HTTP requests. The factory never reads the user from `HttpContext`, which is `null` once the circuit outlives its originating request and can belong to another user when a component's work runs inline inside someone else's request.
+
+The session is cached until the circuit's authentication state changes. You can customize the factory with:
+
+```csharp
+builder.Services.AddBlazorServerClaimsApiClient(baseUrl, options => {
+    // Use your own conversion instead of the registered Auth Provider
+    options.ConvertPrincipalToSessionAsync = async (req, user) => ...;
+    // Resolve dependencies from the circuit's DI scope instead of a new scope per call
+    options.UseCircuitServiceScope = true;
+    // Customize each gateway request
+    options.GatewayRequestFilter = req => ...;
+});
+```
+
+By default each gateway call resolves its dependencies from its own DI scope, which it disposes when the call completes. With `UseCircuitServiceScope`, scoped services like a `DbContext` are shared by all calls in the circuit, including concurrent ones.
+
+In Process Gateway requests don't apply `[Authenticate]`, `[RequiredRole]` or `[RequiredPermission]` attributes on Request DTOs or Service classes unless you enable [ApplyGatewayAuthAttributes](/service-gateway#authentication-attributes).
+
 This capability is what has made it possible for high-level "API-enabled" components like [AutoQuery Grids](https://blazor-gallery.jamstacks.net/grid) and [AutoForm](https://blazor-gallery.jamstacks.net/gallery/autoform) to support both Blazor Server and Blazor WASM utilizing the most efficient API client available to its platform.
 
 The Blazor Gallery websites themselves are also good demonstrations of being able to run **entire Web Apps** in both Blazor Server and WASM, with all development being done with Blazor Server to take advantage of its superior iterative dev model then a script is used to "export" all pages to an identical Blazor WASM project.

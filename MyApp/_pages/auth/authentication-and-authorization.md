@@ -239,6 +239,27 @@ new AuthFeature(...) {
 }
 ```
 
+### OAuth Sign In Security
+
+OAuth sign-ins are protected against account takeover and login CSRF:
+
+- **State check**: each sign-in stores a random, single-use `state` in the session, and the provider's callback must return the same value. Callbacks without it fail.
+- **No linking by name**: a new OAuth identity is never linked to an existing account because its provider username matches, and is linked by email only when the provider verified the email (GitHub, Google, Apple and Discord).
+- **Identities can't move**: an identity that's already linked to one user can't be linked to another.
+
+A failed sign-in redirects back to the referring page with an `f` param describing the failure, e.g:
+
+| `f` value | Reason |
+|-|-|
+| `InvalidState` | The callback's `state` is missing, doesn't match the sign-in this browser started, or was already used |
+| `AccountAlreadyLinked` | The OAuth identity is already linked to a different user |
+| `UserNameAlreadyExists` | Another account already uses the identity's username |
+| `EmailAlreadyExists` | Another account already uses the identity's email, which the provider didn't verify |
+
+For the last two, users can link the provider to their existing account by signing in to it first, then signing in with the OAuth provider.
+
+See [OAuth sign-in security](https://github.com/ServiceStack/ServiceStack/blob/main/ServiceStack/src/ServiceStack/Auth/OAUTH_SECURITY.md) for how each check works.
+
 ### Auth Repository
 
 ServiceStack supports managing Users in multiple data stores via its [Auth Repository](/auth/auth-repository) abstraction and built-in providers.
@@ -604,6 +625,8 @@ var response = client.Post(new Authenticate {
 ::: info
 Most OAuth Providers only require sending an `AccessToken` with Twitter being the exception which also requires sending an `AccessTokenSecret`
 :::
+
+AccessToken requests must be sent as a **POST**, which Service Clients already do. They must also come from the App's own site, a host in `HostConfig.WebHostUrl`, or an origin allowed by `CorsFeature`. Requests without `Origin` or `Referer` headers, like those from native apps, are allowed. Other requests are rejected with `403 Forbidden`, so a link or a form on another site can't link an attacker's account to a signed-in user, or sign a visitor in to the attacker's account. Override `IsAccessTokenAuthAllowed` in a custom OAuth provider to change this policy.
 
 ### User Sessions Cache
 
@@ -1110,6 +1133,8 @@ new AuthFeature {
 
 Although it's recommended to change your code to use `POST` instead of `GET` requests. 
 Otherwise you can use the `IRequest req` parameter to check against a white list of known requests types.
+
+Authenticating with an OAuth [AccessToken](#authentication-via-oauth-accesstokens) always requires a `POST`, even when `AllowGetAuthenticateRequests` allows `GET` requests.
 
 
 <a name="community"></a>

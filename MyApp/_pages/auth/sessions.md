@@ -254,8 +254,8 @@ SetConfig(new HostConfig
 ```
 
 This restriction will prevent features reliant on cross-site cookies from working so you'll need to verify it's safe to enable in your Apps.
-This restriction works with most Auth Providers except for `TwitterAuthProvider` who doesn't yet support the OAuth `state` callback that 
-could be used instead of Session cookies.
+
+`SameSite=Strict` session cookies aren't sent when an OAuth provider redirects back to your App, because that request starts on the provider's site. OAuth providers handle this with `RestoreSessionFromState`, which is enabled by default when `UseSameSiteCookies = true` and always enabled for Sign In with Apple. It returns a small page from the OAuth callback that resends the same request from your App, so the browser includes the session cookie. Sign-in takes one extra request, and Apple's POST callback needs JavaScript, or the user clicks **Continue**. The page uses an inline script, so with a Content Security Policy that blocks inline scripts, Google and other GET callbacks fall back to a `<meta>` refresh, and Apple users need to click **Continue**.
 
 ## Secure Cookies enabled by default
 

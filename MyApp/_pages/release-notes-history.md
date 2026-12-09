@@ -5,6 +5,7 @@ slug: release-notes-history
 
 ## 2026
 
+- [v10.6](/releases/v10_06)
 - [v10.5](/releases/v10_05)
 - [v10.4](/releases/v10_04)
 - [v10.3](/releases/v10_03)     

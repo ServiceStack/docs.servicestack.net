@@ -309,6 +309,19 @@ public interface IAuthRepositoryAsync
 }
 ```
 
+#### Linking OAuth identities in custom Auth Repositories
+
+`GetUserAuth(authSession, tokens)` decides which account an OAuth sign-in belongs to, and `CreateOrMergeAuthSession` links the identity to it. Custom Auth Repositories should follow the built-in ones, which resolve the account in this order:
+
+1. `authSession.UserAuthId`, when the session is already signed in
+2. `authSession.UserAuthName`, only when `tokens.HasProviderUserId()` is false, i.e. not for OAuth identities, whose provider sets the username from data the user controls
+3. The `UserAuthDetails` with the same `tokens.Provider` and `tokens.UserId`
+4. The account with the same `tokens.Email`, only when `tokens.IsEmailVerified()` is true
+
+`CreateOrMergeAuthSession` should throw `AccountAlreadyLinkedException` when the identity's existing `UserAuthDetails` belongs to a different user, instead of moving it. OAuth providers catch it and fail the sign-in with `f=AccountAlreadyLinked`.
+
+See [OAuth sign-in security](https://github.com/ServiceStack/ServiceStack/blob/main/ServiceStack/src/ServiceStack/Auth/OAUTH_SECURITY.md) for why each rule is needed.
+
 ### Updating UserAuth tables directly
 
 If you need finer-grained access than the shared APIs above, you can update the `UserAuth` and `UserAuthDetails` POCOs 

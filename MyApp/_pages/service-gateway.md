@@ -136,6 +136,22 @@ that also supports
 [Auto Batched Requests](/auto-batched-requests) 
 for combining multiple Service Calls into a single Request, minimizing latency when possible.
 
+### Authentication attributes
+
+In Process Gateway requests don't run request filter attributes on the Request DTO or Service class, including `[Authenticate]`, `[RequiredRole]` and `[RequiredPermission]`. This lets Services call protected Services internally, but it also means the attributes aren't enforced when the gateway is the entry point, like API calls from Blazor Server components.
+
+To enforce them on gateway requests, enable `ApplyGatewayAuthAttributes`:
+
+```csharp
+ConfigureAppHost(host => {
+    host.Config.ApplyGatewayAuthAttributes = true;
+});
+```
+
+All attributes deriving from `AuthenticateAttribute` are then applied to `Send`, `SendAll`, `Publish` and `PublishAll` calls (sync and async), after gateway request filters and before validation, using the session of the gateway request. Failures throw `401 Unauthorized` or `403 Forbidden` errors. An authenticated session attached to the gateway request isn't replaced by Auth Providers reading cookies or headers copied from the original request.
+
+Attributes on Service methods are run for gateway requests whether or not this option is enabled.
+
 ### Substitutable Service Gateways
 
 These characteristics makes it easy to substitute and customize the behavior of the Gateway as visible in the
