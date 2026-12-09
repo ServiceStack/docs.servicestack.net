@@ -6,7 +6,7 @@
     gtag('js', new Date()); gtag('config', 'UA-7722718-13');</script>
     
     <meta charset="utf-8"/>
-    <meta name='date' content='2026-11-29T04:26:18.5913865Z'>
+    <meta name='date' content='2026-12-09T15:07:25.8667963Z'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg" href="/img/logo.svg">
     <title>.NET 10 Blazor Tailwind Templates</title>
@@ -570,6 +570,24 @@ public interface IServiceGatewayFormAsync
     public JsonApiClient Client =&gt; ClientFactory!.GetClient();
 }
 </code></pre>
+<h3 id="claims-based-authentication">Claims-based Authentication<a class="header-anchor" href="javascript:;" onclick="location.hash='#claims-based-authentication'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
+<p>Blazor Server Apps that sign in with ASP.NET Core claims-based Auth, like ASP.NET Core Identity, OpenID Connect or Microsoft Entra ID, should register the <code>IClientFactory</code> that takes the user from the circuit's <code>AuthenticationStateProvider</code>:</p>
+<pre><code class="language-csharp">builder.Services.AddBlazorServerClaimsApiClient(baseUrl);
+</code></pre>
+<p>Apps using <a href="/auth/identity-auth">ASP.NET Core Identity Auth</a> can keep using <code>AddBlazorServerIdentityApiClient(baseUrl)</code>, which registers the same factory.</p>
+<p>Each In Process Gateway request gets a ServiceStack Session converted from the circuit's user by the registered <code>NetCoreIdentityAuthProvider</code> or IdentityAuth Auth Provider, the same conversion used for their HTTP requests. The factory never reads the user from <code>HttpContext</code>, which is <code>null</code> once the circuit outlives its originating request and can belong to another user when a component's work runs inline inside someone else's request.</p>
+<p>The session is cached until the circuit's authentication state changes. You can customize the factory with:</p>
+<pre><code class="language-csharp">builder.Services.AddBlazorServerClaimsApiClient(baseUrl, options =&gt; {
+    // Use your own conversion instead of the registered Auth Provider
+    options.ConvertPrincipalToSessionAsync = async (req, user) =&gt; ...;
+    // Resolve dependencies from the circuit's DI scope instead of a new scope per call
+    options.UseCircuitServiceScope = true;
+    // Customize each gateway request
+    options.GatewayRequestFilter = req =&gt; ...;
+});
+</code></pre>
+<p>By default each gateway call resolves its dependencies from its own DI scope, which it disposes when the call completes. With <code>UseCircuitServiceScope</code>, scoped services like a <code>DbContext</code> are shared by all calls in the circuit, including concurrent ones.</p>
+<p>In Process Gateway requests don't apply <code>[Authenticate]</code>, <code>[RequiredRole]</code> or <code>[RequiredPermission]</code> attributes on Request DTOs or Service classes unless you enable <a href="/service-gateway#authentication-attributes">ApplyGatewayAuthAttributes</a>.</p>
 <p>This capability is what has made it possible for high-level &quot;API-enabled&quot; components like <a href="https://blazor-gallery.jamstacks.net/grid">AutoQuery Grids</a> and <a href="https://blazor-gallery.jamstacks.net/gallery/autoform">AutoForm</a> to support both Blazor Server and Blazor WASM utilizing the most efficient API client available to its platform.</p>
 <p>The Blazor Gallery websites themselves are also good demonstrations of being able to run <strong>entire Web Apps</strong> in both Blazor Server and WASM, with all development being done with Blazor Server to take advantage of its superior iterative dev model then a script is used to &quot;export&quot; all pages to an identical Blazor WASM project.</p>
 <h2 id="api-and-apiasync-methods">Api and ApiAsync methods<a class="header-anchor" href="javascript:;" onclick="location.hash='#api-and-apiasync-methods'" aria-label="Permalink">&ZeroWidthSpace;</a></h2>
@@ -735,6 +753,14 @@ public class HelloResponse
                                         <span v-hash="'#blazing-fast-networkless-apis'" data-id="blazing-fast-networkless-apis" class="cursor-pointer font-medium block text-sm transform transition-colors duration-200 py-2">
                                             Blazing Fast Networkless APIs
                                         </span>
+                                            <ul class="ml-4">
+                                                    <li data-id="claims-based-authentication" class="text-gray-500 hover:text-gray-900">
+                                                        <span v-hash="'#claims-based-authentication'" class="cursor-pointer flex text-sm transform transition-colors duration-200 py-2">
+                                                            <svg width="3" height="24" viewBox="0 -9 3 24" class="mr-2 overflow-visible"><path d="M0 0L3 3L0 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+                                                            Claims-based Authentication
+                                                        </span>
+                                                    </li>
+                                            </ul>
                                     </li>
                                     <li class="group text-gray-800 hover:text-gray-900">
                                         <span v-hash="'#api-and-apiasync-methods'" data-id="api-and-apiasync-methods" class="cursor-pointer font-medium block text-sm transform transition-colors duration-200 py-2">

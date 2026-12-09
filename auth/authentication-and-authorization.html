@@ -6,7 +6,7 @@
     gtag('js', new Date()); gtag('config', 'UA-7722718-13');</script>
     
     <meta charset="utf-8"/>
-    <meta name='date' content='2026-11-29T04:26:18.0530587Z'>
+    <meta name='date' content='2026-12-09T15:07:25.3080139Z'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg" href="/img/logo.svg">
     <title>Authentication and Authorization</title>
@@ -755,6 +755,42 @@ by including the Auth Provider Name in the configuration, e.g:</p>
     ValidateRedirectLinks = AuthFeature.AllowAllRedirects 
 }
 </code></pre>
+<h3 id="oauth-sign-in-security">OAuth Sign In Security<a class="header-anchor" href="javascript:;" onclick="location.hash='#oauth-sign-in-security'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
+<p>OAuth sign-ins are protected against account takeover and login CSRF:</p>
+<ul>
+<li><strong>State check</strong>: each sign-in stores a random, single-use <code>state</code> in the session, and the provider's callback must return the same value. Callbacks without it fail.</li>
+<li><strong>No linking by name</strong>: a new OAuth identity is never linked to an existing account because its provider username matches, and is linked by email only when the provider verified the email (GitHub, Google, Apple and Discord).</li>
+<li><strong>Identities can't move</strong>: an identity that's already linked to one user can't be linked to another.</li>
+</ul>
+<p>A failed sign-in redirects back to the referring page with an <code>f</code> param describing the failure, e.g:</p>
+<table>
+<thead>
+<tr>
+<th><code>f</code> value</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>InvalidState</code></td>
+<td>The callback's <code>state</code> is missing, doesn't match the sign-in this browser started, or was already used</td>
+</tr>
+<tr>
+<td><code>AccountAlreadyLinked</code></td>
+<td>The OAuth identity is already linked to a different user</td>
+</tr>
+<tr>
+<td><code>UserNameAlreadyExists</code></td>
+<td>Another account already uses the identity's username</td>
+</tr>
+<tr>
+<td><code>EmailAlreadyExists</code></td>
+<td>Another account already uses the identity's email, which the provider didn't verify</td>
+</tr>
+</tbody>
+</table>
+<p>For the last two, users can link the provider to their existing account by signing in to it first, then signing in with the OAuth provider.</p>
+<p>See <a href="https://github.com/ServiceStack/ServiceStack/blob/main/ServiceStack/src/ServiceStack/Auth/OAUTH_SECURITY.md">OAuth sign-in security</a> for how each check works.</p>
 <h3 id="auth-repository">Auth Repository<a class="header-anchor" href="javascript:;" onclick="location.hash='#auth-repository'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>ServiceStack supports managing Users in multiple data stores via its <a href="/auth/auth-repository">Auth Repository</a> abstraction and built-in providers.</p>
 <h3 id="session-persistence">Session Persistence<a class="header-anchor" href="javascript:;" onclick="location.hash='#session-persistence'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
@@ -1121,6 +1157,7 @@ Tokens isn't part of the OAuth2 specification and is different (and often missin
 <div class="info custom-block">
             <p class="custom-block-title">INFO</p><p>Most OAuth Providers only require sending an <code>AccessToken</code> with Twitter being the exception which also requires sending an <code>AccessTokenSecret</code></p>
 </div>
+<p>AccessToken requests must be sent as a <strong>POST</strong>, which Service Clients already do. They must also come from the App's own site, a host in <code>HostConfig.WebHostUrl</code>, or an origin allowed by <code>CorsFeature</code>. Requests without <code>Origin</code> or <code>Referer</code> headers, like those from native apps, are allowed. Other requests are rejected with <code>403 Forbidden</code>, so a link or a form on another site can't link an attacker's account to a signed-in user, or sign a visitor in to the attacker's account. Override <code>IsAccessTokenAuthAllowed</code> in a custom OAuth provider to change this policy.</p>
 <h3 id="user-sessions-cache">User Sessions Cache<a class="header-anchor" href="javascript:;" onclick="location.hash='#user-sessions-cache'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>ServiceStack uses the <a href="/caching">Cache Provider</a> which was registered in the IoC container:</p>
 <pre><code class="language-csharp">//Register to use an In Memory Cache Provider (default)
@@ -1515,6 +1552,7 @@ Roles and Permissions.</p>
 </code></pre>
 <p>Although it's recommended to change your code to use <code>POST</code> instead of <code>GET</code> requests.
 Otherwise you can use the <code>IRequest req</code> parameter to check against a white list of known requests types.</p>
+<p>Authenticating with an OAuth <a href="#authentication-via-oauth-accesstokens">AccessToken</a> always requires a <code>POST</code>, even when <code>AllowGetAuthenticateRequests</code> allows <code>GET</code> requests.</p>
 <p><a name="community"></a></p>
 <h1 id="community-resources">Community Resources<a class="header-anchor" href="javascript:;" onclick="location.hash='#community-resources'" aria-label="Permalink">&ZeroWidthSpace;</a></h1>
 <ul>

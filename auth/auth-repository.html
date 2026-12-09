@@ -6,7 +6,7 @@
     gtag('js', new Date()); gtag('config', 'UA-7722718-13');</script>
     
     <meta charset="utf-8"/>
-    <meta name='date' content='2026-11-29T04:26:18.0506425Z'>
+    <meta name='date' content='2026-12-09T15:07:25.3053460Z'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg" href="/img/logo.svg">
     <title>Auth Repository</title>
@@ -771,6 +771,16 @@ public interface IAuthRepositoryAsync
         string privateKey, int nonceTimeOut, string sequence, CancellationToken token);
 }
 </code></pre>
+<h4 id="linking-oauth-identities-in-custom-auth-repositories">Linking OAuth identities in custom Auth Repositories<a class="header-anchor" href="javascript:;" onclick="location.hash='#linking-oauth-identities-in-custom-auth-repositories'" aria-label="Permalink">&ZeroWidthSpace;</a></h4>
+<p><code>GetUserAuth(authSession, tokens)</code> decides which account an OAuth sign-in belongs to, and <code>CreateOrMergeAuthSession</code> links the identity to it. Custom Auth Repositories should follow the built-in ones, which resolve the account in this order:</p>
+<ol>
+<li><code>authSession.UserAuthId</code>, when the session is already signed in</li>
+<li><code>authSession.UserAuthName</code>, only when <code>tokens.HasProviderUserId()</code> is false, i.e. not for OAuth identities, whose provider sets the username from data the user controls</li>
+<li>The <code>UserAuthDetails</code> with the same <code>tokens.Provider</code> and <code>tokens.UserId</code></li>
+<li>The account with the same <code>tokens.Email</code>, only when <code>tokens.IsEmailVerified()</code> is true</li>
+</ol>
+<p><code>CreateOrMergeAuthSession</code> should throw <code>AccountAlreadyLinkedException</code> when the identity's existing <code>UserAuthDetails</code> belongs to a different user, instead of moving it. OAuth providers catch it and fail the sign-in with <code>f=AccountAlreadyLinked</code>.</p>
+<p>See <a href="https://github.com/ServiceStack/ServiceStack/blob/main/ServiceStack/src/ServiceStack/Auth/OAUTH_SECURITY.md">OAuth sign-in security</a> for why each rule is needed.</p>
 <h3 id="updating-userauth-tables-directly">Updating UserAuth tables directly<a class="header-anchor" href="javascript:;" onclick="location.hash='#updating-userauth-tables-directly'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>If you need finer-grained access than the shared APIs above, you can update the <code>UserAuth</code> and <code>UserAuthDetails</code> POCOs
 in your preferred persistence provider directly.</p>
