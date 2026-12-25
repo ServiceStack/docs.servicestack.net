@@ -24,7 +24,7 @@ Which can then be run from the command-line with:
 dotnet run --AppTasks=task1:arg1,arg2;task2:arg1,arg2
 :::
 
-Which will run the tasks in the specified order, before immediately exiting. If any of the tasks fail the command will return the 1-based index of the task that failed, otherwise it will return a **0** success result.
+Which will run the tasks in the specified order, before immediately exiting. If any of the tasks fail the command will return the 1-based index of the task that failed, otherwise it will return a **0** success result. A task that isn't registered with your App is also a failure, and stops any tasks after it from running.
 
 ### Faster runs with `--no-build`
 
