@@ -39,8 +39,8 @@ Or configure directly in `~/.claude.json`:
 ## Claude Desktop
 
 Claude Desktop connects to remote MCP servers using `mcp-remote` configured in `claude_desktop_config.json` 
-- Windows: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- macOS: `%APPDATA%\Claude\claude_desktop_config.json`
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 <view-json>
 {
@@ -49,12 +49,12 @@ Claude Desktop connects to remote MCP servers using `mcp-remote` configured in `
       "command": "npx",
       "args": [
         "mcp-remote@latest",
-        "https://macbook.raptor-elver.ts.net/chat/mcp",
+        "https://example.org/chat/mcp",
         "--header",
         "Authorization: Bearer ${AUTH_TOKEN}"
       ],
       "env": {
-        "AUTH_TOKEN": "ak-3dcd3567656f49fbb5a791a35e464567"
+        "AUTH_TOKEN": "ak-xxxx"
       }
     }
   }
