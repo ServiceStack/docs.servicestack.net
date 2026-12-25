@@ -6,7 +6,7 @@
     gtag('js', new Date()); gtag('config', 'UA-7722718-13');</script>
     
     <meta charset="utf-8"/>
-    <meta name='date' content='2026-12-09T15:07:24.9516956Z'>
+    <meta name='date' content='2026-12-25T02:32:26.5877054Z'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg" href="/img/logo.svg">
     <title>ServiceStack v4.0.42</title>
@@ -977,24 +977,24 @@ var response = encryptedClient.Send(new HelloAuthenticated {
 <p>The key steps in the process are outlined below:</p>
 <ol>
 <li>The Client creates a new <code>IEncryptedClient</code> configured with the Server <strong>Public Key</strong></li>
-<li>The Client uses the <code>IEncryptedClient</code> to send a Request DTO:</li>
-<li>A new 256-bit Symmetric <strong>AES Key</strong> and <a href="https://en.wikipedia.org/wiki/Initialization_vector">IV</a> is generated</li>
-<li>The <strong>AES Key</strong> and <strong>IV</strong> bytes are merged, encrypted with the Servers <strong>Public Key</strong> and Base64 encoded</li>
-<li>The Request DTO is serialized into JSON and packed with the current <strong>Timestamp</strong>, <strong>Verb</strong> and <strong>Operation</strong> and encrypted with the new <strong>AES Key</strong></li>
+<li>The Client uses the <code>IEncryptedClient</code> to send a Request DTO:
+1. A new 256-bit Symmetric <strong>AES Key</strong> and <a href="https://en.wikipedia.org/wiki/Initialization_vector">IV</a> is generated
+2. The <strong>AES Key</strong> and <strong>IV</strong> bytes are merged, encrypted with the Servers <strong>Public Key</strong> and Base64 encoded
+3. The Request DTO is serialized into JSON and packed with the current <strong>Timestamp</strong>, <strong>Verb</strong> and <strong>Operation</strong> and encrypted with the new <strong>AES Key</strong></li>
 <li>The <code>IEncryptedClient</code> uses the underlying JSON Service Client to send the <code>EncryptedMessage</code> to the remote Server</li>
-<li>The <code>EncryptedMessage</code> is picked up and decrypted by the EncryptedMessagingFeature <strong>Request Converter</strong>:</li>
-<li>The <strong>AES Key</strong> is decrypted with the Servers <strong>Private Key</strong></li>
-<li>The <strong>IV</strong> is checked against the nonce Cache, verified it's never been used before, then cached</li>
-<li>The unencrypted <strong>AES Key</strong> is used to decrypt the <strong>EncryptedBody</strong></li>
-<li>The <strong>timestamp</strong> is verified it's not older than <code>EncryptedMessagingFeature.MaxRequestAge</code></li>
-<li>Any expired nonces are removed. (The <strong>timestamp</strong> and <strong>IV</strong> are used to prevent replay attacks)</li>
-<li>The JSON body is deserialized and resulting <strong>Request DTO</strong> returned from the Request Converter</li>
+<li>The <code>EncryptedMessage</code> is picked up and decrypted by the EncryptedMessagingFeature <strong>Request Converter</strong>:
+1. The <strong>AES Key</strong> is decrypted with the Servers <strong>Private Key</strong>
+2. The <strong>IV</strong> is checked against the nonce Cache, verified it's never been used before, then cached
+3. The unencrypted <strong>AES Key</strong> is used to decrypt the <strong>EncryptedBody</strong>
+4. The <strong>timestamp</strong> is verified it's not older than <code>EncryptedMessagingFeature.MaxRequestAge</code>
+5. Any expired nonces are removed. (The <strong>timestamp</strong> and <strong>IV</strong> are used to prevent replay attacks)
+6. The JSON body is deserialized and resulting <strong>Request DTO</strong> returned from the Request Converter</li>
 <li>The converted <strong>Request DTO</strong> is executed in ServiceStack's Request Pipeline as normal</li>
-<li>The <strong>Response DTO</strong> is picked up by the EncryptedMessagingFeature <strong>Response Converter</strong>:</li>
-<li>Any <strong>Cookies</strong> set during the Request are removed</li>
-<li>The <strong>Response DTO</strong> is serialized with the <strong>AES Key</strong> and returned in an <code>EncryptedMessageResponse</code></li>
-<li>The <code>IEncryptedClient</code> decrypts the <code>EncryptedMessageResponse</code> with the <strong>AES Key</strong></li>
-<li>The <strong>Response DTO</strong> is extracted and returned to the caller</li>
+<li>The <strong>Response DTO</strong> is picked up by the EncryptedMessagingFeature <strong>Response Converter</strong>:
+1. Any <strong>Cookies</strong> set during the Request are removed
+2. The <strong>Response DTO</strong> is serialized with the <strong>AES Key</strong> and returned in an <code>EncryptedMessageResponse</code></li>
+<li>The <code>IEncryptedClient</code> decrypts the <code>EncryptedMessageResponse</code> with the <strong>AES Key</strong>
+1. The <strong>Response DTO</strong> is extracted and returned to the caller</li>
 </ol>
 <p>A visual of how this all fits together in captured in the high-level diagram below:</p>
 <p><img src="https://raw.githubusercontent.com/ServiceStack/Assets/master/img/release-notes/encrypted-messaging.png" alt="" /></p>

@@ -6,7 +6,7 @@
     gtag('js', new Date()); gtag('config', 'UA-7722718-13');</script>
     
     <meta charset="utf-8"/>
-    <meta name='date' content='2026-12-09T15:07:24.9556083Z'>
+    <meta name='date' content='2026-12-25T02:32:26.5902915Z'>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg" href="/img/logo.svg">
     <title>ServiceStack v4.0.44</title>
@@ -1373,34 +1373,34 @@ with the <strong>Crypt Key</strong>, encrypted with the Server's Public Key.</p>
 <p>An updated version of this process is now:</p>
 <ol>
 <li>Client creates a new <code>IEncryptedClient</code> configured with the Server <strong>Public Key</strong></li>
-<li>Client uses the <code>IEncryptedClient</code> to create a EncryptedMessage Request DTO:</li>
-<li>Generates a new AES 256bit/CBC/PKCS7 Crypt Key <strong>(Kc)</strong>, Auth Key <strong>(Ka)</strong> and <strong>IV</strong></li>
-<li>Encrypts Crypt Key <strong>(Kc)</strong>, Auth Key <strong>(Ka)</strong> with Servers Public Key padded with OAEP = <strong>(Kc+Ka+P)e</strong></li>
-<li>Authenticates <strong>(Kc+Ka+P)e</strong> with <strong>IV</strong> using HMAC SHA-256 = <strong>IV+(Kc+Ka+P)e+Tag</strong></li>
-<li>Serializes Request DTO to JSON packed with current <code>Timestamp</code>, <code>Verb</code> and <code>Operation</code> = <strong>(M)</strong></li>
-<li>Encrypts <strong>(M)</strong> with Crypt Key <strong>(Kc)</strong> and <strong>IV</strong> = <strong>(M)e</strong></li>
-<li>Authenticates <strong>(M)e</strong> with Auth Key <strong>(Ka)</strong> and <strong>IV</strong> = <strong>IV+(M)e+Tag</strong></li>
-<li>Creates <code>EncryptedMessage</code> DTO with Servers <code>KeyId</code>, <strong>IV+(Kc+Ka+P)e+Tag</strong> and <strong>IV+(M)e+Tag</strong></li>
+<li>Client uses the <code>IEncryptedClient</code> to create a EncryptedMessage Request DTO:
+1. Generates a new AES 256bit/CBC/PKCS7 Crypt Key <strong>(Kc)</strong>, Auth Key <strong>(Ka)</strong> and <strong>IV</strong>
+2. Encrypts Crypt Key <strong>(Kc)</strong>, Auth Key <strong>(Ka)</strong> with Servers Public Key padded with OAEP = <strong>(Kc+Ka+P)e</strong>
+3. Authenticates <strong>(Kc+Ka+P)e</strong> with <strong>IV</strong> using HMAC SHA-256 = <strong>IV+(Kc+Ka+P)e+Tag</strong>
+4. Serializes Request DTO to JSON packed with current <code>Timestamp</code>, <code>Verb</code> and <code>Operation</code> = <strong>(M)</strong>
+5. Encrypts <strong>(M)</strong> with Crypt Key <strong>(Kc)</strong> and <strong>IV</strong> = <strong>(M)e</strong>
+6. Authenticates <strong>(M)e</strong> with Auth Key <strong>(Ka)</strong> and <strong>IV</strong> = <strong>IV+(M)e+Tag</strong>
+7. Creates <code>EncryptedMessage</code> DTO with Servers <code>KeyId</code>, <strong>IV+(Kc+Ka+P)e+Tag</strong> and <strong>IV+(M)e+Tag</strong></li>
 <li>Client uses the <code>IEncryptedClient</code> to send the populated <code>EncryptedMessage</code> to the remote Server</li>
 </ol>
 <p>On the Server, the <code>EncryptedMessagingFeature</code> Request Converter processes the <code>EncryptedMessage</code> DTO:</p>
 <ol>
-<li>Uses Private Key identified by <strong>KeyId</strong> or the current Private Key if <strong>KeyId</strong> wasn't provided</li>
-<li>Request Converter Extracts <strong>IV+(Kc+Ka+P)e+Tag</strong> into <strong>IV</strong> and <strong>(Kc+Ka+P)e+Tag</strong></li>
-<li>Decrypts <strong>(Kc+Ka+P)e+Tag</strong> with Private Key into <strong>(Kc)</strong> and <strong>(Ka)</strong></li>
-<li>The <strong>IV</strong> is checked against the nonce Cache, verified it's never been used before, then cached</li>
-<li>The <strong>IV+(Kc+Ka+P)e+Tag</strong> is verified it hasn't been tampered with using Auth Key <strong>(Ka)</strong></li>
-<li>The <strong>IV+(M)e+Tag</strong> is verified it hasn't been tampered with using Auth Key <strong>(Ka)</strong></li>
-<li>The <strong>IV+(M)e+Tag</strong> is decrypted using Crypt Key <strong>(Kc)</strong> = <strong>(M)</strong></li>
-<li>The <strong>timestamp</strong> is verified it's not older than <code>EncryptedMessagingFeature.MaxRequestAge</code></li>
-<li>Any expired nonces are removed. (The <strong>timestamp</strong> and <strong>IV</strong> are used to prevent replay attacks)</li>
-<li>The JSON body is deserialized and resulting <strong>Request DTO</strong> returned from the Request Converter</li>
+<li>Uses Private Key identified by <strong>KeyId</strong> or the current Private Key if <strong>KeyId</strong> wasn't provided
+1. Request Converter Extracts <strong>IV+(Kc+Ka+P)e+Tag</strong> into <strong>IV</strong> and <strong>(Kc+Ka+P)e+Tag</strong>
+2. Decrypts <strong>(Kc+Ka+P)e+Tag</strong> with Private Key into <strong>(Kc)</strong> and <strong>(Ka)</strong>
+3. The <strong>IV</strong> is checked against the nonce Cache, verified it's never been used before, then cached
+4. The <strong>IV+(Kc+Ka+P)e+Tag</strong> is verified it hasn't been tampered with using Auth Key <strong>(Ka)</strong>
+5. The <strong>IV+(M)e+Tag</strong> is verified it hasn't been tampered with using Auth Key <strong>(Ka)</strong>
+6. The <strong>IV+(M)e+Tag</strong> is decrypted using Crypt Key <strong>(Kc)</strong> = <strong>(M)</strong>
+7. The <strong>timestamp</strong> is verified it's not older than <code>EncryptedMessagingFeature.MaxRequestAge</code>
+8. Any expired nonces are removed. (The <strong>timestamp</strong> and <strong>IV</strong> are used to prevent replay attacks)
+9. The JSON body is deserialized and resulting <strong>Request DTO</strong> returned from the Request Converter</li>
 <li>The converted <strong>Request DTO</strong> is executed in ServiceStack's Request Pipeline as normal</li>
-<li>The <strong>Response DTO</strong> is picked up by the EncryptedMessagingFeature <strong>Response Converter</strong>:</li>
-<li>Any <strong>Cookies</strong> set during the Request are removed</li>
-<li>The <strong>Response DTO</strong> is serialized with the <strong>AES Key</strong> and returned in an <code>EncryptedMessageResponse</code></li>
-<li>The <code>IEncryptedClient</code> decrypts the <code>EncryptedMessageResponse</code> with the <strong>AES Key</strong></li>
-<li>The <strong>Response DTO</strong> is extracted and returned to the caller</li>
+<li>The <strong>Response DTO</strong> is picked up by the EncryptedMessagingFeature <strong>Response Converter</strong>:
+1. Any <strong>Cookies</strong> set during the Request are removed
+2. The <strong>Response DTO</strong> is serialized with the <strong>AES Key</strong> and returned in an <code>EncryptedMessageResponse</code></li>
+<li>The <code>IEncryptedClient</code> decrypts the <code>EncryptedMessageResponse</code> with the <strong>AES Key</strong>
+1. The <strong>Response DTO</strong> is extracted and returned to the caller</li>
 </ol>
 <h3 id="support-for-versioning-private-keys-with-key-rotations">Support for versioning Private Keys with Key Rotations<a class="header-anchor" href="javascript:;" onclick="location.hash='#support-for-versioning-private-keys-with-key-rotations'" aria-label="Permalink">&ZeroWidthSpace;</a></h3>
 <p>Another artifact introduced in the above process was the mention of a new <code>KeyId</code>.
