@@ -33,6 +33,12 @@ app.UseAuthorization();
 
 app.MapRazorPages();
 
+// Prerendered to static files in Production
+app.MapGet("/{**path:regex(\\.md$)}", (string path, MarkdownPages pages, MarkdownIncludes includes) =>
+    pages.GetByLink(path.LastLeftPart('.')) is { } doc
+        ? Results.Text(pages.GetMarkdown(includes, doc), "text/markdown")
+        : Results.NotFound()).WithOrder(-1);
+
 app.UseStatusCodePagesWithReExecute("/Error", "?status={0}");
 
 app.UseServiceStack(new AppHost(), options => {

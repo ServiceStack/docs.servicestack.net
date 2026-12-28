@@ -34,6 +34,7 @@ public class DocsPage : PageModel
         }
         
         page.ViewContext.ViewData["Title"] = Doc.Title;
+        page.ViewContext.ViewData["MarkdownPath"] = Doc.GetMarkdownPath();
         return this;
     }
 }

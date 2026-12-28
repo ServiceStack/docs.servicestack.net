@@ -75,6 +75,10 @@ public class ConfigureSsg : IHostingStartup
 
                     var razorFiles = appHost.VirtualFiles.GetAllMatchingFiles("*.cshtml");
                     RazorSsg.PrerenderAsync(appHost, razorFiles, distDir).GetAwaiter().GetResult();
+
+                    // Publish the Markdown of each page for AI Agents, e.g. /autoquery/rdbms.md
+                    appHost.Resolve<MarkdownPages>()
+                        .WriteMarkdownFiles(appHost.Resolve<MarkdownIncludes>(), distDir);
                 });
             });
 }

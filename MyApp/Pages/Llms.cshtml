@@ -18,9 +18,13 @@
 </text>
         foreach (var item in sidebar.Children.Safe().Where(x => x.Text != null && x.Link != null))
         {
-            var page = Markdown!.GetBySlug(item.Link);
+            var page = Markdown.GetByLink(item.Link!);
+            // Link to the page's Markdown, otherwise to the page itself
+            var url = page != null
+                ? Config.PublicBaseUrl.CombineWith(page.GetMarkdownPath())
+                : item.Link!.Contains("://") ? item.Link : Config.PublicBaseUrl.CombineWith(item.Link);
             var suffix = !string.IsNullOrEmpty(page?.Title) && item.Text != page.Title ? $": {page.Title}" : "";
-<text> - [@item.Text](@(@Config.GitPagesRawBaseUrl.CombineWith($"_pages/").CombineWith(item.Link.LeftPart('#') + ".md")))@Html.Raw(suffix)
+<text> - [@Html.Raw(item.Text)](@Html.Raw(url))@Html.Raw(suffix)
 </text>
         }
     }
